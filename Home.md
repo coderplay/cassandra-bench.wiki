@@ -1,7 +1,7 @@
 Benchmark 
 
 ## result
-Test in on my MacBook Pro
+Benchmark result on my MacBook Pro
 ```
 Cassandra:    Keyspace1
 Date:       Sat May 09 00:05:47 PDT 2015
