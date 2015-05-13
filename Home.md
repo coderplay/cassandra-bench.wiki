@@ -84,3 +84,11 @@ readrandom   :    19.16877 micros/op;
 	at java.lang.reflect.Method.invoke(Method.java:483)
 	at com.intellij.rt.execution.application.AppMain.main(AppMain.java:134)
 ```
+
+There are about 1M of <rowkey, columnfamily> entries in the memtable, while in leveldb, this number is less than 10K.  Quite a large number of entries caused low throughput memtable.  The memtable size can be adjusted by cassandra.yaml
+```yaml
+memtable_offheap_space_in_mb: 4
+memtable_allocation_type: offheap_buffers
+```
+
+
