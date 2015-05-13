@@ -78,17 +78,47 @@ readrandom   :    19.16877 micros/op;
 	at me.tango.cassandra.bench.CassandraBenchmark.readRandom(CassandraBenchmark.java:405)
 	at me.tango.cassandra.bench.CassandraBenchmark.run(CassandraBenchmark.java:141)
 	at me.tango.cassandra.bench.CassandraBenchmark.main(CassandraBenchmark.java:574)
-	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
-	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.lang.reflect.Method.invoke(Method.java:483)
-	at com.intellij.rt.execution.application.AppMain.main(AppMain.java:134)
 ```
 
 There are about 1M of <rowkey, columnfamily> entries in the memtable, while in leveldb, this number is less than 10K.  Quite a large number of entries caused low throughput memtable.  The memtable size can be adjusted by cassandra.yaml
 ```yaml
-memtable_offheap_space_in_mb: 4
+memtable_offheap_space_in_mb: 1024
 memtable_allocation_type: offheap_buffers
 ```
+In leveldb, it's controlled by write_buffer_size. By default, it's 4MB. Here in cassandra 2.1.4, I set to 1GB. This the reason. But the throught is even much slower if decreasing this number to 4MB. 
 
+```
+        at org.apache.cassandra.utils.MurmurHash.hash3_x64_128(MurmurHash.java:190)
+        at org.apache.cassandra.utils.Murmur3BloomFilter.hash(Murmur3BloomFilter.java:47)
+        at org.apache.cassandra.utils.BloomFilter.indexes(BloomFilter.java:73)
+        at org.apache.cassandra.utils.BloomFilter.isPresent(BloomFilter.java:98)
+        at org.apache.cassandra.io.sstable.SSTableReader.getPosition(SSTableReader.java:1366)
+        at org.apache.cassandra.io.sstable.SSTableReader.getPosition(SSTableReader.java:1350)
+        at org.apache.cassandra.db.columniterator.SSTableSliceIterator.<init>(SSTableSliceIterator.java:41)
+        at org.apache.cassandra.db.filter.SliceQueryFilter.getSSTableColumnIterator(SliceQueryFilter.java:185)
+        at org.apache.cassandra.db.filter.QueryFilter.getSSTableColumnIterator(QueryFilter.java:62)
+        at org.apache.cassandra.db.CollationController.collectAllData(CollationController.java:273)
+        at org.apache.cassandra.db.CollationController.getTopLevelColumns(CollationController.java:62)
+        at org.apache.cassandra.db.ColumnFamilyStore.getTopLevelColumns(ColumnFamilyStore.java:1915)
+        at org.apache.cassandra.db.ColumnFamilyStore.getColumnFamily(ColumnFamilyStore.java:1748)
+        at me.tango.cassandra.bench.CassandraBenchmark.readRandom(CassandraBenchmark.java:405)
+        at me.tango.cassandra.bench.CassandraBenchmark.run(CassandraBenchmark.java:141)
+        at me.tango.cassandra.bench.CassandraBenchmark.main(CassandraBenchmark.java:574)
+```
 
+```
+        at org.apache.cassandra.utils.ByteBufferUtil.read(ByteBufferUtil.java:348)
+        at org.apache.cassandra.utils.ByteBufferUtil.readWithShortLength(ByteBufferUtil.java:327)
+        at org.apache.cassandra.io.sstable.SSTableReader.getPosition(SSTableReader.java:1425)
+        at org.apache.cassandra.io.sstable.SSTableReader.getPosition(SSTableReader.java:1350)
+        at org.apache.cassandra.db.columniterator.SSTableSliceIterator.<init>(SSTableSliceIterator.java:41)
+        at org.apache.cassandra.db.filter.SliceQueryFilter.getSSTableColumnIterator(SliceQueryFilter.java:185)
+        at org.apache.cassandra.db.filter.QueryFilter.getSSTableColumnIterator(QueryFilter.java:62)
+        at org.apache.cassandra.db.CollationController.collectAllData(CollationController.java:273)
+        at org.apache.cassandra.db.CollationController.getTopLevelColumns(CollationController.java:62)
+        at org.apache.cassandra.db.ColumnFamilyStore.getTopLevelColumns(ColumnFamilyStore.java:1915)
+        at org.apache.cassandra.db.ColumnFamilyStore.getColumnFamily(ColumnFamilyStore.java:1748)
+        at me.tango.cassandra.bench.CassandraBenchmark.readRandom(CassandraBenchmark.java:405)
+        at me.tango.cassandra.bench.CassandraBenchmark.run(CassandraBenchmark.java:141)
+        at me.tango.cassandra.bench.CassandraBenchmark.main(CassandraBenchmark.java:574)
+```
